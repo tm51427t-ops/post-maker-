@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f5">
+<title>投稿文メーカー</title>
+<style>
+:root{
+  --bg:#f6f7f5; --card:#ffffff; --ink:#1f2a24; --sub:#5f6b64; --line:#dfe4df;
+  --accent:#2f7d5b; --accent-soft:#e6f2ec; --warn:#b5462f; --r:14px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  font-size:17px; line-height:1.7;
+  padding-bottom:calc(96px + env(safe-area-inset-bottom));
+}
+header{padding:20px 16px 4px; max-width:640px; margin:0 auto}
+h1{font-size:20px; margin:0}
+header p{margin:4px 0 0; color:var(--sub); font-size:14px}
+main{padding:0 16px; max-width:640px; margin:0 auto}
+.field{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px; margin:12px 0}
+label.ttl{display:block; font-weight:700; font-size:15px; margin-bottom:6px}
+.hint{display:block; font-weight:400; color:var(--sub); font-size:13px; margin-top:2px}
+input[type=text],input[type=url],textarea,select{
+  width:100%; font-size:17px; padding:12px; border:1px solid var(--line); border-radius:10px;
+  background:#fbfcfb; color:var(--ink); font-family:inherit;
+}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent)}
+textarea{min-height:120px; resize:vertical; line-height:1.6}
+select{
+  appearance:none; -webkit-appearance:none; padding-right:40px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%235f6b64' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 14px center;
+}
+.check{display:flex; align-items:center; gap:12px; font-size:16px; cursor:pointer}
+.check input{width:24px; height:24px; accent-color:var(--accent); flex:none}
+.btn{
+  display:flex; align-items:center; justify-content:center; width:100%; min-height:52px;
+  border:0; border-radius:12px; font-size:17px; font-weight:700; font-family:inherit; cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn:active{transform:scale(.98)}
+.btn-main{background:var(--accent); color:#fff}
+.btn-sub{background:var(--accent-soft); color:var(--accent)}
+.btn-ghost{background:transparent; color:var(--warn); border:1px solid #e8cfc8; min-height:46px; font-size:15px}
+.bar{
+  position:fixed; left:0; right:0; bottom:0; z-index:10;
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  background:rgba(246,247,245,.96); border-top:1px solid var(--line);
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+}
+.bar-inner{display:flex; gap:10px; max-width:640px; margin:0 auto}
+.bar .btn-main{flex:2}
+.bar .btn-sub{flex:1; font-size:15px}
+.bar .btn-sub[hidden]{display:none}
+#results{margin-top:20px}
+.res-head{display:flex; align-items:center; justify-content:space-between; margin:8px 2px}
+.res-head h2{font-size:17px; margin:0}
+.res-head span{font-size:13px; color:var(--sub)}
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--r); margin:12px 0; overflow:hidden}
+.card-top{padding:10px 14px; background:#f0f3f0; font-size:13px; font-weight:700; color:var(--sub)}
+.text{padding:14px; white-space:pre-wrap; word-break:break-word; font-size:16px; line-height:1.75}
+.reply{margin:0 14px 12px; padding:12px; border:1px dashed var(--line); border-radius:10px; background:#fafbfa}
+.reply-label{font-size:12px; font-weight:700; color:var(--accent); margin-bottom:4px}
+.reply .text{padding:0; font-size:15px}
+.card-foot{display:flex; align-items:center; gap:10px; padding:10px 14px 14px; flex-wrap:wrap}
+.count{font-size:14px; color:var(--sub); flex:1; min-width:110px}
+.count.over{color:var(--warn); font-weight:700}
+.card-foot .btn{width:auto; flex:1; min-width:140px; min-height:48px; font-size:16px}
+.empty-note{font-size:13px; color:var(--sub); padding:0 14px 10px}
+.toast{
+  position:fixed; left:50%; bottom:calc(86px + env(safe-area-inset-bottom)); z-index:20;
+  transform:translateX(-50%) translateY(20px); opacity:0; pointer-events:none;
+  background:#1f2a24; color:#fff; padding:12px 22px; border-radius:999px; font-size:15px; font-weight:700;
+  transition:opacity .2s, transform .2s; white-space:nowrap;
+}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+.saved{font-size:12px; color:var(--sub); text-align:right; margin:-4px 2px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>投稿文メーカー</h1>
+  <p>交替勤務・立ち仕事の仲間向け／楽天アフィリエイト用</p>
+</header>
+
+<main>
+  <div class="field">
+    <label class="ttl" for="product">1. 商品名</label>
+    <input type="text" id="product" placeholder="例：高反発マットレス" autocomplete="off">
+  </div>
+
+  <div class="field">
+    <label class="ttl" for="memo">2. 一番助かったポイント・体験談メモ
+      <span class="hint">読点・改行で区切ると、別々のポイントとして使います。実際に感じたことだけを書いてください。</span>
+    </label>
+    <textarea id="memo" placeholder="例：夜勤明けの昼寝でも腰が痛くならない、翌朝の体が軽い"></textarea>
+  </div>
+
+  <div class="field">
+    <label class="ttl" for="angle">3. 投稿の切り口</label>
+    <select id="angle">
+      <option value="night">夜勤明けの短い睡眠・快眠特化</option>
+      <option value="standing">立ち仕事・現場の腰と足の疲労ケア特化</option>
+      <option value="weekend">休日の寝だめでも疲れが取れない人向け</option>
+      <option value="short">短文つぶやき風（リプ欄にリンクを貼る用）</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label class="ttl" for="url">4. 楽天アフィリエイトリンクURL
+      <span class="hint">任意。空欄でも生成できます。</span>
+    </label>
+    <input type="url" id="url" placeholder="https://hb.afl.rakuten.co.jp/..." autocomplete="off" inputmode="url">
+  </div>
+
+  <div class="field">
+    <label class="check"><input type="checkbox" id="pr" checked> 先頭に #PR を入れる</label>
+  </div>
+
+  <p class="saved" id="savedNote">入力内容はこの端末に自動保存されます</p>
+
+  <button type="button" class="btn btn-ghost" id="resetBtn" style="margin-top:14px">入力をリセット</button>
+
+  <section id="results" aria-live="polite"></section>
+</main>
+
+<div class="bar">
+  <div class="bar-inner">
+    <button type="button" class="btn btn-main" id="genBtn">投稿文を5パターン生成</button>
+    <button type="button" class="btn btn-sub" id="copyAllBtn" hidden>まとめてコピー</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">コピーしました！</div>
+
+<script>
+(function(){
+'use strict';
+
+var KEY = 'rakutenPostTool.v1';
+var LIMIT = 500;
+
+/* ===== 切り口ごとの言葉 ===== */
+var ANGLES = {
+  night: {
+    topic: '夜勤明けの睡眠',
+    openers: [
+      '夜勤明けって、体はクタクタなのに頭だけ起きてて寝つけない。あれ、地味にしんどいよね。',
+      '夜勤明けの昼寝、寝たはずなのに夕方起きたら余計だるい。ずっとそういうもんだと思ってた。',
+      '朝に帰ってカーテン閉めて寝ても、外は明るいし生活音はするしで、眠りが浅い。交替勤務の人ならたぶんわかると思う。',
+      '夜勤明けの睡眠って、長さより中身だと思ってる。短くてもちゃんと寝れた日は、体の軽さが全然ちがう。',
+      '遅番や夜勤のあと、布団に入ってもなかなか寝れない日ってあるよね。'
+    ],
+    questions: [
+      '夜勤明け、ちゃんと寝れてる？',
+      '昼に寝ても疲れが抜けない人、いない？',
+      '夜勤明けの昼寝、起きたとき体が重くない？'
+    ],
+    peers: [
+      '夜勤組のみんなへ。',
+      '夜勤明けで今これ見てる人へ。',
+      '昼夜ひっくり返る生活をしてる人へ。'
+    ]
+  },
+  standing: {
+    topic: '立ち仕事の腰と足の疲れ',
+    openers: [
+      '一日立ちっぱなしの現場だと、帰りの車で足がじんじんしてくる。あれが毎日だと、ほんとに削られる。',
+      '立ち仕事って、腰と足の疲れが次の日まで残るのが一番きつい。',
+      '現場でずっと立ってると、休憩で座った瞬間に腰が固まってるのがわかる。',
+      '安全靴で一日歩き回ったあとの足の裏、自分の足じゃないみたいになるよね。',
+      '立ち仕事の疲れって、寝ても取れきらないまま次の出勤が来る。'
+    ],
+    questions: [
+      '仕事終わり、足パンパンになってない？',
+      '立ち仕事のあと、腰どうしてる？',
+      '次の日まで足の疲れ、残ってない？'
+    ],
+    peers: [
+      '立ち仕事のみんなへ。',
+      '現場で一日立ってる人へ。',
+      '安全靴で毎日歩き回ってる人へ。'
+    ]
+  },
+  weekend: {
+    topic: '休みの日に寝ても疲れが取れないこと',
+    openers: [
+      '休みの日に昼まで寝たのに、起きたらなんか疲れてる。寝た量の問題じゃないのかもって最近思う。',
+      '寝だめしたはずの休日、夕方にはもう体が重い。',
+      'せっかくの休みが寝て終わって、しかも疲れも残ってる。あれが一番もったいない。',
+      '交替勤務の休みって、寝るだけで一日が溶けがち。それで疲れが取れてればまだいいんだけどね。',
+      '休日にいくら寝ても、休み明けの朝がだるいまま。そういう人、けっこう多いと思う。'
+    ],
+    questions: [
+      '休みの日、寝ても疲れ取れてる？',
+      '寝だめしたのに体が重い日、ない？',
+      '休日が寝て終わって、後悔してない？'
+    ],
+    peers: [
+      '寝だめで休日がつぶれてる人へ。',
+      '休みの日くらいちゃんと回復したい人へ。',
+      '交替勤務で休みのリズムが崩れてる人へ。'
+    ]
+  },
+  short: {
+    topic: '交替勤務の疲れ',
+    openers: [],
+    questions: [
+      'シフト勤務で疲れが抜けてない人、いる？',
+      '交替勤務の人、体のケアどうしてる？',
+      '現場仕事のあと、ちゃんと回復できてる？'
+    ],
+    peers: [
+      '交替勤務の人へ。',
+      '現場で働いてる人へ。',
+      'シフト勤務のみんなへ。'
+    ]
+  }
+};
+
+var CLOSERS = [
+  '合う合わないはあるけど、僕にはかなり合ってた。',
+  '高いものをすすめたいんじゃなくて、体を戻す時間をちょっとでもラクにしてほしいだけ。',
+  '交替勤務の体は、自分で守るしかないからね。',
+  '同じような生活をしてる人の参考になればうれしい。',
+  '今日もおつかれさま。',
+  'もっと早く知りたかったなって、正直思ってる。',
+  '迷ってる人がいたら、ひとつの体験談として置いとくね。'
+];
+
+var LINK_INTROS = [
+  '▼使ってるのはこれ',
+  '▼{P}はこちら',
+  '▼気になる人はここから',
+  '▼リンク置いとくね',
+  '▼僕が使ってるやつ'
+];
+
+/* ===== 便利関数 ===== */
+function shuffle(arr){
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function picker(arr){
+  var pool = shuffle(arr), i = 0;
+  return function(){
+    if (i >= pool.length) { pool = shuffle(arr); i = 0; }
+    return pool[i++];
+  };
+}
+function splitMemo(memo){
+  return memo
+    .split(/[、。，,\n・\/]+/)
+    .map(function(s){ return s.replace(/^[\s　「『"']+|[\s　」』"'！!？?．.]+$/g, ''); })
+    .filter(function(s){ return s.length > 0; });
+}
+function countChars(s){ return Array.from(s).length; }
+
+/* ===== 生成本体 ===== */
+function generate(input){
+  var P = input.product.trim();
+  var pts = splitMemo(input.memo);
+  var a = ANGLES[input.angle] || ANGLES.night;
+  var url = (input.url || '').trim();
+  var pr = input.pr ? '#PR\n' : '';
+
+  var opener = picker(a.openers.length ? a.openers : ['']);
+  var question = picker(a.questions);
+  var peer = picker(a.peers);
+  var closer = picker(CLOSERS);
+  var linkIntro = picker(LINK_INTROS);
+
+  var m1 = pts[0];
+  var rest = pts.slice(1);
+
+  function link(){
+    if (!url) return '';
+    return '\n\n' + linkIntro().replace('{P}', P) + '\n' + url;
+  }
+  function replyLink(){
+    if (!url) return '';
+    return (input.pr ? '#PR\n' : '') + linkIntro().replace('{P}', P) + '\n' + url;
+  }
+
+  var out = [];
+
+  if (input.angle === 'short') {
+    var shorts = [
+      { name: 'ひとこと後悔型', body: P + '、もっと早く買えばよかった。\n' + m1 + '。' },
+      { name: '仲間にすすめる型', body: '交替勤務の人に、地味にすすめたいのが' + P + '。\n' + m1 + '。これだけでも、だいぶちがう。' },
+      { name: '呼びかけ型', body: peer() + '\n' + P + '、' + m1 + '。気になる人のために、リプ欄に置いとくね。' },
+      { name: '問いかけ型', body: question() + '\n僕は' + P + 'を使ってみて、' + m1 + '。' },
+      { name: '結果から言う型', body: m1 + '。\nこれ、' + P + 'の話。現場の人ほどわかってくれると思う。' }
+    ];
+    shorts.forEach(function(s){
+      out.push({ name: s.name, main: pr + s.body, reply: replyLink() });
+    });
+    return out;
+  }
+
+  // A 共感ストーリー
+  var A = opener() + '\n\nそんなときに使い始めたのが、' + P + '。\n\n一番助かったのはこれ。\n' + m1 + '。';
+  if (rest.length) A += '\n\nほかにも、' + rest.join('。\n') + '。';
+  A += '\n\n' + closer() + link();
+  out.push({ name: '共感ストーリー型', main: pr + A, reply: '' });
+
+  // B 結論先出し
+  var B = '結論から言うと、' + P + 'は買ってよかった。\n\n' + a.topic + 'で悩んでる人に、これだけは伝えたい。\n\n' + pts.join('。\n') + '。\n\n' + closer() + link();
+  out.push({ name: '結論先出し型', main: pr + B, reply: '' });
+
+  // C 問いかけ
+  var C = question() + '\n\n' + opener() + '\n\n' + P + 'を使うようになってから、' + m1 + '。';
+  if (rest.length) C += '\nそれと、' + rest.join('。\n') + '。';
+  C += '\n\n' + closer() + link();
+  out.push({ name: '問いかけ型', main: pr + C, reply: '' });
+
+  // D 箇条書きメモ
+  var D;
+  if (pts.length >= 2) {
+    D = P + 'を使ってみて、助かったこと。\n\n' + pts.map(function(p){ return '・' + p; }).join('\n') + '\n\n' + a.topic + 'がしんどい人の参考になれば。';
+  } else {
+    D = P + 'を使ってみて、助かったことはこれに尽きる。\n\n' + m1 + '。\n\n' + a.topic + 'がしんどい人の参考になれば。';
+  }
+  D += '\n' + closer() + link();
+  out.push({ name: '箇条書きメモ型', main: pr + D, reply: '' });
+
+  // E 仲間への手紙
+  var E = peer() + '\n\n' + opener() + '\n\n' + P + 'を使ってみて、僕の場合は' + m1 + '。\nそれだけでも、だいぶちがった。';
+  E += '\n\n' + closer() + link();
+  out.push({ name: '仲間への手紙型', main: pr + E, reply: '' });
+
+  return out;
+}
+
+if (typeof globalThis !== 'undefined') globalThis.__generatePosts = generate;
+if (typeof document === 'undefined') return;
+
+/* ===== 画面 ===== */
+var $ = function(id){ return document.getElementById(id); };
+var els = { product:$('product'), memo:$('memo'), angle:$('angle'), url:$('url'), pr:$('pr') };
+var results = $('results');
+var copyAllBtn = $('copyAllBtn');
+var lastPosts = [];
+
+function load(){
+  try {
+    var d = JSON.parse(localStorage.getItem(KEY) || '{}');
+    if (d.product) els.product.value = d.product;
+    if (d.memo) els.memo.value = d.memo;
+    if (d.angle && ANGLES[d.angle]) els.angle.value = d.angle;
+    if (d.url) els.url.value = d.url;
+    if (typeof d.pr === 'boolean') els.pr.checked = d.pr;
+  } catch(e) {}
+}
+function save(){
+  try {
+    localStorage.setItem(KEY, JSON.stringify({
+      product: els.product.value, memo: els.memo.value, angle: els.angle.value,
+      url: els.url.value, pr: els.pr.checked
+    }));
+  } catch(e) {
+    $('savedNote').textContent = 'この環境では自動保存が使えません';
+  }
+}
+Object.keys(els).forEach(function(k){
+  els[k].addEventListener('input', save);
+  els[k].addEventListener('change', save);
+});
+
+var toastTimer;
+function toast(msg){
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 1600);
+}
+
+function fallbackCopy(text){
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select(); ta.setSelectionRange(0, text.length);
+  var ok = false;
+  try { ok = document.execCommand('copy'); } catch(e) {}
+  document.body.removeChild(ta);
+  return ok;
+}
+function copyText(text){
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(function(){ toast('コピーしました！'); },
+      function(){ toast(fallbackCopy(text) ? 'コピーしました！' : 'コピーできませんでした'); });
+  } else {
+    toast(fallbackCopy(text) ? 'コピーしました！' : 'コピーできませんでした');
+  }
+}
+
+function makeCountEl(text){
+  var n = countChars(text);
+  var c = document.createElement('div');
+  c.className = 'count' + (n > LIMIT ? ' over' : '');
+  c.textContent = n + '文字' + (n > LIMIT ? '（' + LIMIT + '字超え）' : '');
+  return c;
+}
+function makeBtn(label, cls, onClick){
+  var b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label;
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function render(posts, isShort){
+  results.innerHTML = '';
+  var head = document.createElement('div');
+  head.className = 'res-head';
+  head.innerHTML = '<h2>生成結果</h2><span>もう一度押すと別の組み合わせ</span>';
+  results.appendChild(head);
+
+  posts.forEach(function(p, i){
+    var card = document.createElement('div');
+    card.className = 'card';
+
+    var top = document.createElement('div');
+    top.className = 'card-top';
+    top.textContent = 'パターン' + (i + 1) + '　' + p.name;
+    card.appendChild(top);
+
+    var tx = document.createElement('div');
+    tx.className = 'text';
+    tx.textContent = p.main;
+    card.appendChild(tx);
+
+    var foot = document.createElement('div');
+    foot.className = 'card-foot';
+    foot.appendChild(makeCountEl(p.main));
+    foot.appendChild(makeBtn(isShort ? '本文をコピー' : 'ワンタップコピー', 'btn-main', function(){ copyText(p.main); }));
+    card.appendChild(foot);
+
+    if (isShort) {
+      if (p.reply) {
+        var r = document.createElement('div');
+        r.className = 'reply';
+        r.innerHTML = '<div class="reply-label">リプ欄用（リンク）</div>';
+        var rt = document.createElement('div');
+        rt.className = 'text';
+        rt.textContent = p.reply;
+        r.appendChild(rt);
+        var rf = document.createElement('div');
+        rf.className = 'card-foot';
+        rf.style.padding = '10px 0 0';
+        rf.appendChild(makeCountEl(p.reply));
+        rf.appendChild(makeBtn('リプ用をコピー', 'btn-sub', function(){ copyText(p.reply); }));
+        r.appendChild(rf);
+        card.appendChild(r);
+      } else {
+        var note = document.createElement('div');
+        note.className = 'empty-note';
+        note.textContent = 'リンクURLを入れると、リプ欄用の文も出ます。';
+        card.appendChild(note);
+      }
+    }
+    results.appendChild(card);
+  });
+  copyAllBtn.hidden = false;
+}
+
+function allText(){
+  return lastPosts.map(function(p, i){
+    var s = '===== パターン' + (i + 1) + '（' + p.name + '）=====\n' + p.main;
+    if (p.reply) s += '\n\n--- リプ欄用 ---\n' + p.reply;
+    return s;
+  }).join('\n\n');
+}
+
+$('genBtn').addEventListener('click', function(){
+  var product = els.product.value.trim();
+  var memo = els.memo.value.trim();
+  if (!product) { toast('商品名を入れてください'); els.product.focus(); return; }
+  if (!splitMemo(memo).length) { toast('体験談メモを入れてください'); els.memo.focus(); return; }
+  var url = els.url.value.trim();
+  if (url && !/^https?:\/\//i.test(url)) toast('URLが http で始まっていません');
+  save();
+  lastPosts = generate({ product: product, memo: memo, angle: els.angle.value, url: url, pr: els.pr.checked });
+  render(lastPosts, els.angle.value === 'short');
+  results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+copyAllBtn.addEventListener('click', function(){
+  if (lastPosts.length) copyText(allText());
+});
+
+$('resetBtn').addEventListener('click', function(){
+  if (!window.confirm('入力内容と保存データを消します。よろしいですか？')) return;
+  try { localStorage.removeItem(KEY); } catch(e) {}
+  els.product.value = ''; els.memo.value = ''; els.angle.value = 'night'; els.url.value = ''; els.pr.checked = true;
+  results.innerHTML = ''; lastPosts = []; copyAllBtn.hidden = true;
+  toast('リセットしました');
+});
+
+load();
+})();
+</script>
+</body>
+</html>
