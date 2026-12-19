@@ -96,6 +96,13 @@ textarea.text:focus{background:#fbfcfb; border-color:var(--line); outline:2px so
   transition:opacity .2s, transform .2s; max-width:90vw; text-align:center;
 }
 .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+.tabs{position:sticky; top:0; z-index:5; display:grid; grid-template-columns:repeat(3,1fr); gap:6px;
+  background:var(--bg); padding:8px 0; margin:4px 0}
+.tab{min-height:52px; border:2px solid var(--line); background:#fff; border-radius:12px; font-family:inherit;
+  font-size:14px; font-weight:700; color:var(--sub); cursor:pointer; line-height:1.3; padding:4px;
+  -webkit-tap-highlight-color:transparent}
+.tab[aria-selected="true"]{border-color:var(--accent); background:var(--accent); color:#fff}
+.tab .st{display:block; font-size:11px; font-weight:700}
 .saved{font-size:12px; color:var(--sub); text-align:right; margin:-4px 2px 0}
 </style>
 </head>
@@ -112,7 +119,7 @@ textarea.text:focus{background:#fbfcfb; border-color:var(--line); outline:2px so
   </div>
 
   <div class="field">
-    <label class="ttl" for="memo">2. 一番助かったポイント・体験談メモ
+    <label class="ttl" for="memo">2. 一番伝えたい使用感・体験談メモ
       <span class="hint">読点・改行で区切ると、別々のポイントとして使います。実際に感じたことだけを、使用感の言葉で書いてください。</span>
     </label>
     <textarea id="memo" placeholder="例：夜勤明けの昼寝でも寝返りが打ちやすい、横になったときの寝心地がいい"></textarea>
@@ -138,10 +145,11 @@ textarea.text:focus{background:#fbfcfb; border-color:var(--line); outline:2px so
   </div>
 
   <div class="field">
-    <label class="ttl" for="url">5. 楽天アフィリエイトリンクURL
-      <span class="hint">任意。リンクは親投稿には入れず、【PR】付きのリプ欄用の文として別に出します。</span>
+    <label class="ttl" for="url">5. 体験談LPのURL（または楽天リンク）
+      <span class="hint">Threads / X ではリプ欄に、Pinterestではピンのリンク先に使います。Instagramはキャプションでリンクが押せないので、プロフィールのリンクへ誘導します。</span>
     </label>
-    <input type="url" id="url" placeholder="https://hb.afl.rakuten.co.jp/..." autocomplete="off" inputmode="url">
+    <input type="url" id="url" placeholder="https://tm51427t-ops.github.io/review-lp/" autocomplete="off" inputmode="url">
+    <button type="button" class="btn btn-sub" id="lpBtn" style="min-height:44px; font-size:15px; margin-top:8px">体験談LPのURLを入れる</button>
   </div>
 
   <div class="field">
@@ -158,7 +166,7 @@ textarea.text:focus{background:#fbfcfb; border-color:var(--line); outline:2px so
 
 <div class="bar">
   <div class="bar-inner">
-    <button type="button" class="btn btn-main" id="genBtn">投稿文を5パターン生成</button>
+    <button type="button" class="btn btn-main" id="genBtn">3媒体の投稿文を一括生成</button>
     <button type="button" class="btn btn-sub" id="copyAllBtn" hidden>まとめてコピー</button>
   </div>
 </div>
@@ -428,8 +436,108 @@ function generate(input){
   return out;
 }
 
+/* ===== Instagram 用 ===== */
+var IG_LP_LINE = '詳しいメリット・デメリットはプロフィールのリンク（体験談まとめ）に載せてます。';
+var IG_TAGS = {
+  night: ['#夜勤', '#夜勤明け', '#夜勤生活', '#昼寝', '#睡眠環境', '#寝室づくり', '#寝具'],
+  standing: ['#立ち仕事', '#立ち仕事の人と繋がりたい', '#現場仕事', '#安全靴', '#仕事帰り', '#足元から', '#家での過ごし方'],
+  weekend: ['#休日の過ごし方', '#寝だめ', '#おうち時間', '#休みの日', '#寝室づくり', '#睡眠環境', '#寝具'],
+  short: []
+};
+var IG_COMMON = ['#交替勤務', '#シフト勤務', '#2交替', '#工場勤務', '#買ってよかった', '#愛用品', '#楽天購入品', '#正直レビュー', '#暮らしの工夫', '#体験談'];
+
+function uniq(arr){ var seen = {}; return arr.filter(function(x){ if (seen[x]) return false; seen[x] = 1; return true; }); }
+function igTags(P, angle){
+  var prod = '#' + P.replace(/[\s　#＃、。,.!！?？・\/]/g, '');
+  var list = (prod.length > 1 && Array.from(prod).length <= 21) ? [prod] : [];
+  list = list.concat(shuffle(IG_TAGS[angle] || []), shuffle(IG_COMMON));
+  return uniq(list).slice(0, 10);
+}
+function genInstagram(input){
+  var P = input.product.trim();
+  var pts = splitMemo(input.memo);
+  var a = ANGLES[input.angle] || ANGLES.night;
+  var opener = picker(a.openers.length ? a.openers : a.questions);
+  var question = picker(a.questions);
+  var closer = picker(CLOSERS);
+  var m1 = pts[0], rest = pts.slice(1);
+
+  var c1 = '#PR\n\n' + opener() + '\n\nそんなときに使い始めたのが、' + P + '。\n\n' +
+    pts.map(function(p){ return '・' + p; }).join('\n') + '\n\n' + IG_LP_LINE + '\n\n' + igTags(P, input.angle).join(' ');
+  var c2 = '#PR\n\n' + question() + '\n\n' + P + 'を使ってみて、僕の場合は' + m1 + '。' +
+    (rest.length ? '\nそれと、' + rest.join('。\n') + '。' : '') + '\n\n' + closer() + '\n\n' + IG_LP_LINE + '\n\n' + igTags(P, input.angle).join(' ');
+  return [
+    { kind:'instagram', name:'共感から入る型', caption:c1 },
+    { kind:'instagram', name:'問いかけ型', caption:c2 }
+  ];
+}
+
+/* ===== Pinterest 用 ===== */
+var PIN_TITLES = {
+  night: ['夜勤明けの睡眠環境に｜{P}を使ってみた正直レビュー', '夜勤のマットレス選び｜交替勤務経験者の{P}レビュー'],
+  standing: ['立ち仕事・現場仕事の人へ｜{P}を使ってみた感想', '立ち仕事経験者の{P}正直レビュー｜良い点と気になる点'],
+  weekend: ['休日の寝だめ派へ｜{P}で寝室を見直した話', '交替勤務の休日の寝具選び｜{P}正直レビュー'],
+  short: ['交替勤務の寝具選び｜{P}を使ってみた正直レビュー', 'シフト勤務の人へ｜{P}の使用感と気になった点']
+};
+var PIN_INTRO = {
+  night: '夜勤明けの昼間の睡眠、どう過ごしていますか。',
+  standing: '立ち仕事が続く毎日、家で過ごす時間を見直したい人へ。',
+  weekend: '休日の寝だめで一日が終わってしまう人へ。',
+  short: '交替勤務・シフト勤務の人へ。'
+};
+var PIN_TITLE_MAX = 40;
+function fitTitle(tpl, P){
+  var t = tpl.replace('{P}', P);
+  if (Array.from(t).length <= PIN_TITLE_MAX) return t;
+  var room = PIN_TITLE_MAX - Array.from(tpl.replace('{P}', '')).length - 1;
+  var cut = Array.from(P).slice(0, Math.max(room, 1)).join('') + '…';
+  return tpl.replace('{P}', cut);
+}
+function genPinterest(input){
+  var P = input.product.trim();
+  var pts = splitMemo(input.memo);
+  var a = ANGLES[input.angle] || ANGLES.night;
+  var question = picker(a.questions);
+  var m1 = pts[0];
+  var titles = PIN_TITLES[input.angle] || PIN_TITLES.night;
+  var intro = PIN_INTRO[input.angle] || PIN_INTRO.night;
+
+  var d1 = '#PR\n' + intro + '\n交替勤務を続けてきた僕が' + P + 'を使ってみて、' + m1 + '。\n同じように交替勤務や立ち仕事を続けている人の参考になればうれしいです。良い点も気になった点も、体験談まとめに書いています。';
+  var pts2 = pts.slice();
+  var d2 = function(list){ return '#PR\n' + question() + '\n' + P + 'で感じたこと：' + list.join('、') + '。\n使ってみてわかったメリットとデメリットは、リンク先の体験談で正直に書いています。合いそうか判断する材料にしてください。'; };
+  var d2t = d2(pts2);
+  while (Array.from(d2t).length > 170 && pts2.length > 1) { pts2.pop(); d2t = d2(pts2); }
+  return [
+    { kind:'pinterest', name:'ピン1', title:fitTitle(titles[0], P), desc:d1, link:(input.url || '').trim() },
+    { kind:'pinterest', name:'ピン2', title:fitTitle(titles[1], P), desc:d2t, link:(input.url || '').trim() }
+  ];
+}
+
+/* ===== 媒体ごとのガード ===== */
+function wordChecks(text, where){
+  var out = [];
+  findWords(text, NG_RULES).forEach(function(w){ out.push({ level:'ng', text:'NG：' + w + '（' + where + '）' }); });
+  findWords(text, CARE_RULES).forEach(function(w){ out.push({ level:'care', text:'注意：' + w + '（' + where + '）' }); });
+  return out;
+}
+function guardInstagram(c){
+  var out = wordChecks(c, 'キャプション');
+  if (!/^#PR/.test(c.trim())) out.push({ level:'ng', text:'先頭に#PRなし' });
+  if (URL_RE.test(c)) out.push({ level:'care', text:'URLはキャプションでは押せない' });
+  var tags = (c.match(/[#＃][^\s#＃]+/g) || []).filter(function(t){ return t !== '#PR'; });
+  if (tags.length !== 10) out.push({ level:'care', text:'ハッシュタグ' + tags.length + '個' });
+  return out;
+}
+function guardPinterest(t, d){
+  var out = wordChecks(t, 'タイトル').concat(wordChecks(d, '説明文'));
+  if (Array.from(t).length > PIN_TITLE_MAX) out.push({ level:'ng', text:'タイトル' + PIN_TITLE_MAX + '字超え' });
+  if (!/^#PR/.test(d.trim())) out.push({ level:'ng', text:'説明文の先頭に#PRなし' });
+  if (Array.from(d).length > 200) out.push({ level:'care', text:'説明文が長め' });
+  return out;
+}
+
 if (typeof globalThis !== 'undefined') {
-  globalThis.__postMaker = { generate:generate, guard:guard, HOOKS:HOOKS, ANGLES:ANGLES, CLOSERS:CLOSERS, POINTERS:POINTERS, LINK_INTROS:LINK_INTROS };
+  globalThis.__postMaker = { generate:generate, guard:guard, genInstagram:genInstagram, genPinterest:genPinterest, guardInstagram:guardInstagram, guardPinterest:guardPinterest, HOOKS:HOOKS, ANGLES:ANGLES, CLOSERS:CLOSERS, POINTERS:POINTERS, LINK_INTROS:LINK_INTROS };
 }
 if (typeof document === 'undefined') return;
 
@@ -498,10 +606,11 @@ function copyText(text, msg){
 }
 
 function autosize(ta){ ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
-function setCount(el, text){
+function setCount(el, text, limit){
+  var lim = limit || LIMIT;
   var n = countChars(text);
-  el.className = 'count' + (n > LIMIT ? ' over' : '');
-  el.textContent = n + '文字' + (n > LIMIT ? '（' + LIMIT + '字超え）' : '');
+  el.className = 'count' + (n > lim ? ' over' : '');
+  el.textContent = n + '文字' + (n > lim ? '（' + lim + '字超え）' : '');
 }
 function makeBtn(label, cls, onClick){
   var b = document.createElement('button');
@@ -509,10 +618,28 @@ function makeBtn(label, cls, onClick){
   b.addEventListener('click', onClick);
   return b;
 }
-function hasNg(p){ return guard(p.main, p.reply, { hasUrl:lastHasUrl }).some(function(x){ return x.level === 'ng'; }); }
+var lastSet = null;
+var activeTab = 'threads';
+var TABS = [
+  { id:'threads', label:'Threads / X' },
+  { id:'instagram', label:'Instagram' },
+  { id:'pinterest', label:'Pinterest' }
+];
 
-function renderBadges(box, p){
-  var res = guard(p.main, p.reply, { hasUrl:lastHasUrl });
+function checkItem(it){
+  if (it.kind === 'instagram') return guardInstagram(it.caption);
+  if (it.kind === 'pinterest') return guardPinterest(it.title, it.desc);
+  return guard(it.main, it.reply, { hasUrl:lastHasUrl });
+}
+function hasNg(it){ return checkItem(it).some(function(x){ return x.level === 'ng'; }); }
+function tally(list){
+  var ng = 0, care = 0;
+  list.forEach(function(it){ checkItem(it).forEach(function(r){ if (r.level === 'ng') ng++; else care++; }); });
+  return { ng:ng, care:care };
+}
+
+function renderBadges(box, it){
+  var res = checkItem(it);
   box.innerHTML = '';
   if (!res.length) {
     var ok = document.createElement('span');
@@ -528,18 +655,34 @@ function renderBadges(box, p){
 }
 function renderSummary(){
   var box = $('guardSummary');
-  if (!box) return;
-  var ng = 0, care = 0;
-  lastPosts.forEach(function(p){
-    guard(p.main, p.reply, { hasUrl:lastHasUrl }).forEach(function(r){ if (r.level === 'ng') ng++; else care++; });
-  });
-  box.className = 'summary ' + (ng ? 'ng' : care ? 'care' : 'ok');
-  box.textContent = ng ? 'ガード結果：NG ' + ng + '件・注意 ' + care + '件。赤いバッジの文を直してから使ってね'
-    : care ? 'ガード結果：NG 0件・注意 ' + care + '件。黄色いバッジを確認してね'
+  if (!box || !lastSet) return;
+  var t = tally(lastSet[activeTab]);
+  box.className = 'summary ' + (t.ng ? 'ng' : t.care ? 'care' : 'ok');
+  box.textContent = t.ng ? 'ガード結果：NG ' + t.ng + '件・注意 ' + t.care + '件。赤いバッジの文を直してから使ってね'
+    : t.care ? 'ガード結果：NG 0件・注意 ' + t.care + '件。黄色いバッジを確認してね'
     : 'ガード結果：NG 0件・注意 0件';
 }
+function renderTabs(){
+  var bar = $('tabBar');
+  if (!bar || !lastSet) return;
+  bar.innerHTML = '';
+  TABS.forEach(function(tb){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'tab';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', tb.id === activeTab ? 'true' : 'false');
+    var t = tally(lastSet[tb.id]);
+    b.appendChild(document.createTextNode(tb.label));
+    var st = document.createElement('span');
+    st.className = 'st';
+    st.textContent = t.ng ? '⚠ NG ' + t.ng : t.care ? '注意 ' + t.care : '✓ OK';
+    b.appendChild(st);
+    b.addEventListener('click', function(){ activeTab = tb.id; renderTabs(); renderPanel(); });
+    bar.appendChild(b);
+  });
+}
 
-function makePart(labelText, value, onChange, copyLabel, cls){
+function makePart(labelText, value, onChange, copyLabel, cls, limit){
   var wrap = document.createElement('div');
   if (cls) wrap.className = cls;
   var lab = document.createElement('div');
@@ -550,17 +693,74 @@ function makePart(labelText, value, onChange, copyLabel, cls){
   var foot = document.createElement('div');
   foot.className = 'card-foot';
   var cnt = document.createElement('div');
-  setCount(cnt, value);
+  setCount(cnt, value, limit);
   foot.appendChild(cnt);
   foot.appendChild(makeBtn(copyLabel, cls ? 'btn-sub' : 'btn-main', function(){
-    copyText(ta.value, onChange.ngNow() ? 'コピーしました（NGあり・直してから投稿してね）' : 'コピーしました！');
+    copyText(ta.value, onChange && onChange.ngNow && onChange.ngNow() ? 'コピーしました（NGあり・直してから投稿してね）' : 'コピーしました！');
   }));
-  ta.addEventListener('input', function(){ autosize(ta); setCount(cnt, ta.value); onChange(ta.value); });
+  ta.addEventListener('input', function(){ autosize(ta); setCount(cnt, ta.value, limit); if (onChange) onChange(ta.value); });
   wrap.appendChild(lab); wrap.appendChild(ta); wrap.appendChild(foot);
   return { el:wrap, ta:ta };
 }
 
-function render(posts){
+function editor(it, key, badges){
+  var f = function(v){ it[key] = v; renderBadges(badges, it); renderSummary(); renderTabs(); };
+  f.ngNow = function(){ return hasNg(it); };
+  return f;
+}
+
+function renderPanel(){
+  var panel = $('panel');
+  panel.innerHTML = '';
+  var areas = [];
+  lastSet[activeTab].forEach(function(it, i){
+    var card = document.createElement('div');
+    card.className = 'card';
+    var top = document.createElement('div');
+    top.className = 'card-top';
+    top.appendChild(document.createTextNode('パターン' + (i + 1) + '　' + it.name));
+    var badges = document.createElement('div');
+    badges.className = 'badges';
+    top.appendChild(badges);
+    card.appendChild(top);
+
+    if (it.kind === 'threads') {
+      var mp = makePart('親投稿（URLなし）', it.main, editor(it, 'main', badges), 'ワンタップコピー');
+      card.appendChild(mp.el); areas.push(mp.ta);
+      if (it.reply) {
+        var rp = makePart('リプ欄用（【PR】＋リンク）', it.reply, editor(it, 'reply', badges), 'リプ用をコピー', 'reply');
+        card.appendChild(rp.el); areas.push(rp.ta);
+      } else {
+        var en = document.createElement('div');
+        en.className = 'empty-note';
+        en.textContent = 'URLを入れると、【PR】付きのリプ欄用の文も出ます。';
+        card.appendChild(en);
+      }
+    } else if (it.kind === 'instagram') {
+      var cp = makePart('キャプション（#PR＋ハッシュタグ10個）', it.caption, editor(it, 'caption', badges), 'ワンタップコピー', null, 2200);
+      card.appendChild(cp.el); areas.push(cp.ta);
+    } else {
+      var tp = makePart('タイトル（40字以内）', it.title, editor(it, 'title', badges), 'タイトルをコピー', null, PIN_TITLE_MAX);
+      var dp = makePart('説明文（#PR付き・150字前後）', it.desc, editor(it, 'desc', badges), '説明文をコピー', 'reply', 200);
+      card.appendChild(tp.el); card.appendChild(dp.el); areas.push(tp.ta, dp.ta);
+      if (it.link) {
+        var lp = makePart('リンク先URL', it.link, function(v){ it.link = v; }, 'URLをコピー', 'reply', 2000);
+        card.appendChild(lp.el); areas.push(lp.ta);
+      } else {
+        var ln = document.createElement('div');
+        ln.className = 'empty-note';
+        ln.textContent = 'ピンのリンク先にする体験談LPのURLを、5番に入れてね。';
+        card.appendChild(ln);
+      }
+    }
+    renderBadges(badges, it);
+    panel.appendChild(card);
+  });
+  renderSummary();
+  requestAnimationFrame(function(){ areas.forEach(autosize); });
+}
+
+function render(){
   results.innerHTML = '';
   var head = document.createElement('div');
   head.className = 'res-head';
@@ -568,81 +768,66 @@ function render(posts){
   results.appendChild(head);
   var note = document.createElement('p');
   note.className = 'res-note';
-  note.textContent = 'カードの文はその場で直せます。直すとガードもやり直します。';
+  note.textContent = 'タブで媒体を切り替え。カードの文はその場で直せて、直すとガードもやり直します。';
   results.appendChild(note);
+  var bar = document.createElement('div');
+  bar.className = 'tabs'; bar.id = 'tabBar'; bar.setAttribute('role', 'tablist');
+  results.appendChild(bar);
   var sum = document.createElement('div');
   sum.id = 'guardSummary';
   results.appendChild(sum);
-
-  var areas = [];
-  posts.forEach(function(p, i){
-    var card = document.createElement('div');
-    card.className = 'card';
-
-    var top = document.createElement('div');
-    top.className = 'card-top';
-    top.appendChild(document.createTextNode('パターン' + (i + 1) + '　' + p.name));
-    var badges = document.createElement('div');
-    badges.className = 'badges';
-    top.appendChild(badges);
-    card.appendChild(top);
-
-    function onEdit(){ renderBadges(badges, p); renderSummary(); }
-    var mainChange = function(v){ p.main = v; onEdit(); };
-    mainChange.ngNow = function(){ return hasNg(p); };
-    var mainPart = makePart('親投稿（URLなし）', p.main, mainChange, 'ワンタップコピー');
-    card.appendChild(mainPart.el);
-    areas.push(mainPart.ta);
-
-    if (p.reply) {
-      var replyChange = function(v){ p.reply = v; onEdit(); };
-      replyChange.ngNow = function(){ return hasNg(p); };
-      var replyPart = makePart('リプ欄用（【PR】＋リンク）', p.reply, replyChange, 'リプ用をコピー', 'reply');
-      card.appendChild(replyPart.el);
-      areas.push(replyPart.ta);
-    } else {
-      var en = document.createElement('div');
-      en.className = 'empty-note';
-      en.textContent = 'リンクURLを入れると、【PR】付きのリプ欄用の文も出ます。';
-      card.appendChild(en);
-    }
-    renderBadges(badges, p);
-    results.appendChild(card);
-  });
-  renderSummary();
+  var panel = document.createElement('div');
+  panel.id = 'panel';
+  results.appendChild(panel);
+  renderTabs();
+  renderPanel();
   copyAllBtn.hidden = false;
-  requestAnimationFrame(function(){ areas.forEach(autosize); });
 }
 
-function allText(){
-  return lastPosts.map(function(p, i){
+function allText(tab){
+  var list = lastSet[tab];
+  if (tab === 'instagram') {
+    return list.map(function(it, i){ return '===== Instagram パターン' + (i + 1) + '（' + it.name + '）=====\n' + it.caption; }).join('\n\n');
+  }
+  if (tab === 'pinterest') {
+    return list.map(function(it, i){
+      return '===== Pinterest ピン' + (i + 1) + ' =====\n【タイトル】\n' + it.title + '\n\n【説明文】\n' + it.desc + (it.link ? '\n\n【リンク先】\n' + it.link : '');
+    }).join('\n\n');
+  }
+  return list.map(function(p, i){
     var s = '===== パターン' + (i + 1) + '（' + p.name + '）=====\n【親投稿】\n' + p.main;
     if (p.reply) s += '\n\n【リプ欄】\n' + p.reply;
     return s;
   }).join('\n\n');
 }
 
+$('lpBtn').addEventListener('click', function(){
+  els.url.value = 'https://tm51427t-ops.github.io/review-lp/';
+  save(); toast('体験談LPのURLを入れました');
+});
+
 $('genBtn').addEventListener('click', function(){
   var product = els.product.value.trim();
   var memo = els.memo.value.trim();
   if (!product) { toast('商品名を入れてください'); els.product.focus(); return; }
-  if (!splitMemo(memo).length) { toast('体験談メモを入れてください'); els.memo.focus(); return; }
+  if (!splitMemo(memo).length) { toast('使用感・体験談メモを入れてください'); els.memo.focus(); return; }
   var url = els.url.value.trim();
   if (url && !/^https?:\/\//i.test(url)) toast('URLが http で始まっていません');
   save();
   lastHasUrl = !!url;
-  lastPosts = generate({
-    product: product, memo: memo, angle: els.angle.value, hookMode: els.hookMode.value,
-    url: url, pr: els.pr.checked
-  });
-  render(lastPosts);
+  var input = { product: product, memo: memo, angle: els.angle.value, hookMode: els.hookMode.value, url: url, pr: els.pr.checked };
+  var threads = generate(input).map(function(p){ p.kind = 'threads'; return p; });
+  lastSet = { threads: threads, instagram: genInstagram(input), pinterest: genPinterest(input) };
+  lastPosts = threads;
+  render();
   results.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
 copyAllBtn.addEventListener('click', function(){
-  if (!lastPosts.length) return;
-  var anyNg = lastPosts.some(hasNg);
-  copyText(allText(), anyNg ? 'まとめてコピー（NGありのパターンがあります）' : 'まとめてコピーしました！');
+  if (!lastSet) return;
+  var anyNg = lastSet[activeTab].some(hasNg);
+  var label = activeTab === 'threads' ? 'Threads / X' : activeTab === 'instagram' ? 'Instagram' : 'Pinterest';
+  copyText(allText(activeTab), anyNg ? label + 'をまとめてコピー（NGありのパターンがあります）' : label + 'をまとめてコピーしました！');
 });
 
 $('resetBtn').addEventListener('click', function(){
@@ -650,7 +835,7 @@ $('resetBtn').addEventListener('click', function(){
   try { localStorage.removeItem(KEY); } catch(e) {}
   els.product.value = ''; els.memo.value = ''; els.angle.value = 'night'; els.hookMode.value = 'angle';
   els.url.value = ''; els.pr.checked = true;
-  results.innerHTML = ''; lastPosts = []; copyAllBtn.hidden = true;
+  results.innerHTML = ''; lastPosts = []; lastSet = null; activeTab = 'threads'; copyAllBtn.hidden = true;
   toast('リセットしました');
 });
 
