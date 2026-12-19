@@ -7,8 +7,9 @@
 <title>投稿文メーカー</title>
 <style>
 :root{
-  --bg:#f6f7f5; --card:#ffffff; --ink:#1f2a24; --sub:#5f6b64; --line:#dfe4df;
+  --bg:#f6f7f5; --card:#fff; --ink:#1f2a24; --sub:#5f6b64; --line:#dfe4df;
   --accent:#2f7d5b; --accent-soft:#e6f2ec; --warn:#b5462f; --r:14px;
+  --ng:#c0392b; --ng-soft:#fdecea; --care:#8a5a00; --care-soft:#fff4d6; --ok:#2f7d5b; --ok-soft:#e6f2ec;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -61,22 +62,38 @@ select{
 .res-head{display:flex; align-items:center; justify-content:space-between; margin:8px 2px}
 .res-head h2{font-size:17px; margin:0}
 .res-head span{font-size:13px; color:var(--sub)}
+.res-note{font-size:13px; color:var(--sub); margin:0 2px 4px}
+.summary{border-radius:12px; padding:10px 14px; font-size:14px; font-weight:700; margin:6px 0 4px}
+.summary.ok{background:var(--ok-soft); color:var(--ok)}
+.summary.care{background:var(--care-soft); color:var(--care)}
+.summary.ng{background:var(--ng-soft); color:var(--ng)}
 .card{background:var(--card); border:1px solid var(--line); border-radius:var(--r); margin:12px 0; overflow:hidden}
 .card-top{padding:10px 14px; background:#f0f3f0; font-size:13px; font-weight:700; color:var(--sub)}
-.text{padding:14px; white-space:pre-wrap; word-break:break-word; font-size:16px; line-height:1.75}
-.reply{margin:0 14px 12px; padding:12px; border:1px dashed var(--line); border-radius:10px; background:#fafbfa}
-.reply-label{font-size:12px; font-weight:700; color:var(--accent); margin-bottom:4px}
-.reply .text{padding:0; font-size:15px}
-.card-foot{display:flex; align-items:center; gap:10px; padding:10px 14px 14px; flex-wrap:wrap}
+.badges{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
+.badge{display:inline-block; font-size:12px; font-weight:700; border-radius:999px; padding:2px 10px; line-height:1.6}
+.badge.ng{background:var(--ng-soft); color:var(--ng); border:1px solid #f2c4be}
+.badge.care{background:var(--care-soft); color:var(--care); border:1px solid #f0dca4}
+.badge.ok{background:var(--ok-soft); color:var(--ok); border:1px solid #c7e3d5}
+.part-label{font-size:12px; font-weight:700; color:var(--sub); padding:12px 14px 0}
+textarea.text{
+  display:block; width:100%; border:1px solid transparent; border-radius:10px; background:transparent;
+  padding:10px 14px; font-size:16px; line-height:1.75; resize:none; overflow:hidden; min-height:0;
+}
+textarea.text:focus{background:#fbfcfb; border-color:var(--line); outline:2px solid var(--accent)}
+.reply{margin:4px 14px 12px; border:1px dashed var(--line); border-radius:10px; background:#fafbfa}
+.reply .part-label{color:var(--accent); padding:10px 12px 0}
+.reply textarea.text{padding:8px 12px; font-size:15px}
+.card-foot{display:flex; align-items:center; gap:10px; padding:6px 14px 14px; flex-wrap:wrap}
+.reply .card-foot{padding:4px 12px 12px}
 .count{font-size:14px; color:var(--sub); flex:1; min-width:110px}
 .count.over{color:var(--warn); font-weight:700}
 .card-foot .btn{width:auto; flex:1; min-width:140px; min-height:48px; font-size:16px}
-.empty-note{font-size:13px; color:var(--sub); padding:0 14px 10px}
+.empty-note{font-size:13px; color:var(--sub); padding:0 14px 12px}
 .toast{
   position:fixed; left:50%; bottom:calc(86px + env(safe-area-inset-bottom)); z-index:20;
   transform:translateX(-50%) translateY(20px); opacity:0; pointer-events:none;
   background:#1f2a24; color:#fff; padding:12px 22px; border-radius:999px; font-size:15px; font-weight:700;
-  transition:opacity .2s, transform .2s; white-space:nowrap;
+  transition:opacity .2s, transform .2s; max-width:90vw; text-align:center;
 }
 .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
 .saved{font-size:12px; color:var(--sub); text-align:right; margin:-4px 2px 0}
@@ -96,9 +113,9 @@ select{
 
   <div class="field">
     <label class="ttl" for="memo">2. 一番助かったポイント・体験談メモ
-      <span class="hint">読点・改行で区切ると、別々のポイントとして使います。実際に感じたことだけを書いてください。</span>
+      <span class="hint">読点・改行で区切ると、別々のポイントとして使います。実際に感じたことだけを、使用感の言葉で書いてください。</span>
     </label>
-    <textarea id="memo" placeholder="例：夜勤明けの昼寝でも腰が痛くならない、翌朝の体が軽い"></textarea>
+    <textarea id="memo" placeholder="例：夜勤明けの昼寝でも寝返りが打ちやすい、横になったときの寝心地がいい"></textarea>
   </div>
 
   <div class="field">
@@ -112,14 +129,24 @@ select{
   </div>
 
   <div class="field">
-    <label class="ttl" for="url">4. 楽天アフィリエイトリンクURL
-      <span class="hint">任意。空欄でも生成できます。</span>
+    <label class="ttl" for="hookMode">4. 冒頭フック（1行目の書き出し）</label>
+    <select id="hookMode">
+      <option value="angle">切り口に合わせて選ぶ</option>
+      <option value="random">全部の中からランダム</option>
+      <option value="none">フックを入れない</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label class="ttl" for="url">5. 楽天アフィリエイトリンクURL
+      <span class="hint">任意。リンクは親投稿には入れず、【PR】付きのリプ欄用の文として別に出します。</span>
     </label>
     <input type="url" id="url" placeholder="https://hb.afl.rakuten.co.jp/..." autocomplete="off" inputmode="url">
   </div>
 
   <div class="field">
-    <label class="check"><input type="checkbox" id="pr" checked> 先頭に #PR を入れる</label>
+    <label class="check"><input type="checkbox" id="pr" checked> 親投稿の先頭にも【PR】を入れる</label>
+    <span class="hint">リプ欄用の文には、いつも【PR】が付きます。</span>
   </div>
 
   <p class="saved" id="savedNote">入力内容はこの端末に自動保存されます</p>
@@ -144,6 +171,43 @@ select{
 
 var KEY = 'rakutenPostTool.v1';
 var LIMIT = 500;
+var PR_TAG = '【PR】';
+
+/* ===== 冒頭フック（1行目）：23種類 ===== */
+/* 経験していない年数や数字は入れない。{P} は商品名に置き換わる */
+var HOOKS = {
+  night: [
+    '夜勤明けで、とにかく深く眠りたい人だけ見てほしい。',
+    '夜勤明けの昼寝、寝た気がしないまま起きてない？',
+    '朝に帰ってきて眠るのがどれだけ難しいか、交替勤務の人ならわかると思う。',
+    '夜勤明けの睡眠、時間より大事なものがあった。',
+    '夜勤組にだけ伝えたい、昼間に眠るための話。',
+    '夜勤明けにカーテンを閉めても眠れない人へ。'
+  ],
+  standing: [
+    '立ち仕事を長く続けてわかった。{P}だけはケチらないほうがいい。',
+    '一日立ちっぱなしの人、足のこと後回しにしてない？',
+    '安全靴で一日歩き回ってる人にだけ届いてほしい。',
+    '現場で立ちっぱなしの仕事を続けてきて、お金をかけてよかったもの。',
+    '仕事終わり、車に乗った瞬間に足が重いって感じる人へ。',
+    '立ち仕事の人ほど、家での時間の過ごし方で差がつくと思ってる。'
+  ],
+  weekend: [
+    '休みの日に寝だめしても、なんかだるい人だけ見て。',
+    '寝だめで休日が終わる人、けっこう多いと思う。',
+    '休みの日に昼まで寝ても、気分が晴れない理由を考えてみた。',
+    '交替勤務の休日、寝て終わってもったいないと思ってる人へ。',
+    '寝る時間を増やすより、先に見直したほうがいいことがある。'
+  ],
+  common: [
+    '交替勤務の人にしか伝わらない話をする。',
+    'これ、現場の人ほど刺さると思う。',
+    '{P}、もっと早く知りたかった。',
+    'シフト勤務を続けてきた僕が、正直に言う。',
+    '同じ現場で働いてた人に、教えたかったもの。',
+    '交替勤務の生活、ずっと何かが足りないと思ってた人へ。'
+  ]
+};
 
 /* ===== 切り口ごとの言葉 ===== */
 var ANGLES = {
@@ -152,8 +216,8 @@ var ANGLES = {
     openers: [
       '夜勤明けって、体はクタクタなのに頭だけ起きてて寝つけない。あれ、地味にしんどいよね。',
       '夜勤明けの昼寝、寝たはずなのに夕方起きたら余計だるい。ずっとそういうもんだと思ってた。',
-      '朝に帰ってカーテン閉めて寝ても、外は明るいし生活音はするしで、眠りが浅い。交替勤務の人ならたぶんわかると思う。',
-      '夜勤明けの睡眠って、長さより中身だと思ってる。短くてもちゃんと寝れた日は、体の軽さが全然ちがう。',
+      '朝に帰ってカーテン閉めて寝ても、外は明るいし生活音はするしで、眠りが浅い。',
+      '夜勤明けの睡眠って、長さより中身だと思ってる。',
       '遅番や夜勤のあと、布団に入ってもなかなか寝れない日ってあるよね。'
     ],
     questions: [
@@ -161,11 +225,7 @@ var ANGLES = {
       '昼に寝ても疲れが抜けない人、いない？',
       '夜勤明けの昼寝、起きたとき体が重くない？'
     ],
-    peers: [
-      '夜勤組のみんなへ。',
-      '夜勤明けで今これ見てる人へ。',
-      '昼夜ひっくり返る生活をしてる人へ。'
-    ]
+    peers: ['夜勤組のみんなへ。', '夜勤明けで今これ見てる人へ。', '昼夜ひっくり返る生活をしてる人へ。']
   },
   standing: {
     topic: '立ち仕事の腰と足の疲れ',
@@ -176,16 +236,8 @@ var ANGLES = {
       '安全靴で一日歩き回ったあとの足の裏、自分の足じゃないみたいになるよね。',
       '立ち仕事の疲れって、寝ても取れきらないまま次の出勤が来る。'
     ],
-    questions: [
-      '仕事終わり、足パンパンになってない？',
-      '立ち仕事のあと、腰どうしてる？',
-      '次の日まで足の疲れ、残ってない？'
-    ],
-    peers: [
-      '立ち仕事のみんなへ。',
-      '現場で一日立ってる人へ。',
-      '安全靴で毎日歩き回ってる人へ。'
-    ]
+    questions: ['仕事終わり、足パンパンになってない？', '立ち仕事のあと、腰どうしてる？', '次の日まで足の疲れ、残ってない？'],
+    peers: ['立ち仕事のみんなへ。', '現場で一日立ってる人へ。', '安全靴で毎日歩き回ってる人へ。']
   },
   weekend: {
     topic: '休みの日に寝ても疲れが取れないこと',
@@ -193,53 +245,82 @@ var ANGLES = {
       '休みの日に昼まで寝たのに、起きたらなんか疲れてる。寝た量の問題じゃないのかもって最近思う。',
       '寝だめしたはずの休日、夕方にはもう体が重い。',
       'せっかくの休みが寝て終わって、しかも疲れも残ってる。あれが一番もったいない。',
-      '交替勤務の休みって、寝るだけで一日が溶けがち。それで疲れが取れてればまだいいんだけどね。',
+      '交替勤務の休みって、寝るだけで一日が溶けがち。',
       '休日にいくら寝ても、休み明けの朝がだるいまま。そういう人、けっこう多いと思う。'
     ],
-    questions: [
-      '休みの日、寝ても疲れ取れてる？',
-      '寝だめしたのに体が重い日、ない？',
-      '休日が寝て終わって、後悔してない？'
-    ],
-    peers: [
-      '寝だめで休日がつぶれてる人へ。',
-      '休みの日くらいちゃんと回復したい人へ。',
-      '交替勤務で休みのリズムが崩れてる人へ。'
-    ]
+    questions: ['休みの日、寝ても疲れ取れてる？', '寝だめしたのに体が重い日、ない？', '休日が寝て終わって、後悔してない？'],
+    peers: ['寝だめで休日がつぶれてる人へ。', '休みの日くらい、ちゃんと休みたい人へ。', '交替勤務で休みのリズムが崩れてる人へ。']
   },
   short: {
     topic: '交替勤務の疲れ',
     openers: [],
-    questions: [
-      'シフト勤務で疲れが抜けてない人、いる？',
-      '交替勤務の人、体のケアどうしてる？',
-      '現場仕事のあと、ちゃんと回復できてる？'
-    ],
-    peers: [
-      '交替勤務の人へ。',
-      '現場で働いてる人へ。',
-      'シフト勤務のみんなへ。'
-    ]
+    questions: ['シフト勤務で疲れが抜けてない人、いる？', '交替勤務の人、体のケアどうしてる？', '現場仕事のあと、ちゃんと休めてる？'],
+    peers: ['交替勤務の人へ。', '現場で働いてる人へ。', 'シフト勤務のみんなへ。']
   }
 };
 
 var CLOSERS = [
   '合う合わないはあるけど、僕にはかなり合ってた。',
-  '高いものをすすめたいんじゃなくて、体を戻す時間をちょっとでもラクにしてほしいだけ。',
+  '高いものをすすめたいんじゃなくて、体を休める時間をちょっとでもラクにしてほしいだけ。',
   '交替勤務の体は、自分で守るしかないからね。',
   '同じような生活をしてる人の参考になればうれしい。',
   '今日もおつかれさま。',
   'もっと早く知りたかったなって、正直思ってる。',
   '迷ってる人がいたら、ひとつの体験談として置いとくね。'
 ];
+var POINTERS = ['リンクはリプ欄に置いとくね。', '気になる人はリプ欄からどうぞ。', '詳しくはリプ欄に。'];
+var LINK_INTROS = ['▼使ってるのはこれ', '▼{P}はこちら', '▼気になる人はここから', '▼僕が使ってるやつ'];
 
-var LINK_INTROS = [
-  '▼使ってるのはこれ',
-  '▼{P}はこちら',
-  '▼気になる人はここから',
-  '▼リンク置いとくね',
-  '▼僕が使ってるやつ'
+/* ===== 自動ガード：NGワード ===== */
+var NG_RULES = [
+  { re:/治る|治った|治り|治す|治せ/, label:'治る' },
+  { re:/疲労回復/, label:'疲労回復' },
+  { re:/不眠(?:が|を)?解消/, label:'不眠解消' },
+  { re:/絶対/, label:'絶対' },
+  { re:/[1１]\s*[0０]\s*[0０]\s*[%％]|百パーセント/, label:'100%' },
+  { re:/日本一/, label:'日本一' },
+  { re:/最安値?/, label:'最安値' },
+  { re:/必ず/, label:'必ず' },
+  { re:/最強/, label:'最強' },
+  { re:/No\.?\s*1|ナンバーワン|ナンバー1/i, label:'No.1' },
+  { re:/効く|効いた|効き目/, label:'効く' },
+  { re:/自律神経/, label:'自律神経' },
+  { re:/血行|血流/, label:'血行' },
+  { re:/今だけ|期間限定|残りわずか/, label:'今だけ・限定' }
 ];
+var CARE_RULES = [
+  { re:/改善/, label:'改善' },
+  { re:/解消/, label:'解消' },
+  { re:/効果/, label:'効果' },
+  { re:/回復/, label:'回復' },
+  { re:/予防/, label:'予防' },
+  { re:/疲れ(?:が|も)?(?:取|と)れ(?:る|た|ます)/, label:'疲れが取れる' },
+  { re:/痛(?:く|み)(?:が|も)?(?:ならな|なくな|消え|取れ|和らい|やわらい|楽に|らくに)/, label:'痛みの言い方' },
+  { re:/腰痛|肩こり|肩コリ|むくみ|不眠症/, label:'症状名' }
+];
+var URL_RE = /https?:\/\/|www\.|\b[\w-]+\.(?:com|net|jp|me|to|ly|link)(?:\/|\b)/i;
+
+function findWords(text, rules){
+  var hits = [];
+  rules.forEach(function(r){ if (r.re.test(text)) hits.push(r.label); });
+  return hits;
+}
+
+/* 親投稿とリプ欄をチェックして、バッジ用の結果を返す */
+function guard(main, reply, opts){
+  var out = [];
+  findWords(main, NG_RULES).forEach(function(w){ out.push({ level:'ng', text:'NG：' + w + '（親投稿）' }); });
+  findWords(reply, NG_RULES).forEach(function(w){ out.push({ level:'ng', text:'NG：' + w + '（リプ欄）' }); });
+  findWords(main, CARE_RULES).forEach(function(w){ out.push({ level:'care', text:'注意：' + w + '（親投稿）' }); });
+  findWords(reply, CARE_RULES).forEach(function(w){ out.push({ level:'care', text:'注意：' + w + '（リプ欄）' }); });
+  if (URL_RE.test(main)) out.push({ level:'ng', text:'親投稿にURLあり' });
+  if (reply && URL_RE.test(reply) && reply.indexOf(PR_TAG) === -1) out.push({ level:'ng', text:'リプ欄に【PR】なし' });
+  if (opts && opts.hasUrl && !URL_RE.test(reply || '')) out.push({ level:'care', text:'リプ欄にURLがない' });
+  if (main.indexOf(PR_TAG) === -1 && main.indexOf('#PR') === -1) out.push({ level:'care', text:'親投稿にPR表記なし' });
+  if (Array.from(main).length > LIMIT) out.push({ level:'care', text:'親投稿が' + LIMIT + '字超え' });
+  if (reply && Array.from(reply).length > LIMIT) out.push({ level:'care', text:'リプ欄が' + LIMIT + '字超え' });
+  return out;
+}
 
 /* ===== 便利関数 ===== */
 function shuffle(arr){
@@ -257,6 +338,10 @@ function picker(arr){
     return pool[i++];
   };
 }
+function seqPicker(list){
+  var i = 0;
+  return function(){ var v = list[i % list.length]; i++; return v; };
+}
 function splitMemo(memo){
   return memo
     .split(/[、。，,\n・\/]+/)
@@ -265,91 +350,96 @@ function splitMemo(memo){
 }
 function countChars(s){ return Array.from(s).length; }
 
+function hookPool(angle, mode){
+  if (mode === 'none') return null;
+  var all = HOOKS.night.concat(HOOKS.standing, HOOKS.weekend, HOOKS.common);
+  if (mode === 'random') return shuffle(all);
+  if (angle === 'short') return shuffle(HOOKS.common).concat(shuffle(HOOKS.night.concat(HOOKS.standing, HOOKS.weekend)));
+  return shuffle(HOOKS[angle] || []).concat(shuffle(HOOKS.common));
+}
+
 /* ===== 生成本体 ===== */
 function generate(input){
   var P = input.product.trim();
   var pts = splitMemo(input.memo);
   var a = ANGLES[input.angle] || ANGLES.night;
   var url = (input.url || '').trim();
-  var pr = input.pr ? '#PR\n' : '';
+  var pr = input.pr ? PR_TAG + '\n' : '';
 
   var opener = picker(a.openers.length ? a.openers : ['']);
   var question = picker(a.questions);
   var peer = picker(a.peers);
   var closer = picker(CLOSERS);
+  var pointer = picker(POINTERS);
   var linkIntro = picker(LINK_INTROS);
+  var hooks = hookPool(input.angle, input.hookMode);
+  var nextHook = hooks ? seqPicker(hooks) : null;
 
   var m1 = pts[0];
   var rest = pts.slice(1);
 
-  function link(){
-    if (!url) return '';
-    return '\n\n' + linkIntro().replace('{P}', P) + '\n' + url;
-  }
-  function replyLink(){
-    if (!url) return '';
-    return (input.pr ? '#PR\n' : '') + linkIntro().replace('{P}', P) + '\n' + url;
+  function hook(){ return nextHook ? nextHook().replace('{P}', P) + '\n\n' : ''; }
+  function tail(){ return url ? '\n\n' + pointer() : ''; }
+  function reply(){ return url ? PR_TAG + '\n' + linkIntro().replace('{P}', P) + '\n' + url : ''; }
+  function post(name, body){ return { name:name, main:pr + body, reply:reply() }; }
+
+  if (input.angle === 'short') {
+    return [
+      post('ひとこと型', hook() + P + '、使ってみて一番よかったのはこれ。\n' + m1 + '。' + tail()),
+      post('仲間にすすめる型', hook() + '交替勤務の人に、地味にすすめたいのが' + P + '。\n' + m1 + '。これだけでも、だいぶちがう。' + tail()),
+      post('呼びかけ型', hook() + P + '、' + m1 + '。\n' + (url ? '気になる人のために、リプ欄に置いとくね。' : '気になる人がいたら、名前で探してみてね。')),
+      post('問いかけ型', hook() + '僕は' + P + 'を使ってみて、' + m1 + '。\n\n' + question() + tail()),
+      post('結果から言う型', hook() + m1 + '。\nこれ、' + P + 'を使ってみての話。' + tail())
+    ];
   }
 
   var out = [];
 
-  if (input.angle === 'short') {
-    var shorts = [
-      { name: 'ひとこと後悔型', body: P + '、もっと早く買えばよかった。\n' + m1 + '。' },
-      { name: '仲間にすすめる型', body: '交替勤務の人に、地味にすすめたいのが' + P + '。\n' + m1 + '。これだけでも、だいぶちがう。' },
-      { name: '呼びかけ型', body: peer() + '\n' + P + '、' + m1 + '。気になる人のために、リプ欄に置いとくね。' },
-      { name: '問いかけ型', body: question() + '\n僕は' + P + 'を使ってみて、' + m1 + '。' },
-      { name: '結果から言う型', body: m1 + '。\nこれ、' + P + 'の話。現場の人ほどわかってくれると思う。' }
-    ];
-    shorts.forEach(function(s){
-      out.push({ name: s.name, main: pr + s.body, reply: replyLink() });
-    });
-    return out;
-  }
-
   // A 共感ストーリー
-  var A = opener() + '\n\nそんなときに使い始めたのが、' + P + '。\n\n一番助かったのはこれ。\n' + m1 + '。';
+  var A = hook() + opener() + '\n\nそんなときに使い始めたのが、' + P + '。\n\n一番助かったのはこれ。\n' + m1 + '。';
   if (rest.length) A += '\n\nほかにも、' + rest.join('。\n') + '。';
-  A += '\n\n' + closer() + link();
-  out.push({ name: '共感ストーリー型', main: pr + A, reply: '' });
+  A += '\n\n' + closer() + tail();
+  out.push(post('共感ストーリー型', A));
 
   // B 結論先出し
-  var B = '結論から言うと、' + P + 'は買ってよかった。\n\n' + a.topic + 'で悩んでる人に、これだけは伝えたい。\n\n' + pts.join('。\n') + '。\n\n' + closer() + link();
-  out.push({ name: '結論先出し型', main: pr + B, reply: '' });
+  var B = hook() + '結論から言うと、' + P + 'は買ってよかった。\n\n' + a.topic + 'で悩んでる人に、これだけは伝えたい。\n\n' + pts.join('。\n') + '。\n\n' + closer() + tail();
+  out.push(post('結論先出し型', B));
 
-  // C 問いかけ
-  var C = question() + '\n\n' + opener() + '\n\n' + P + 'を使うようになってから、' + m1 + '。';
+  // C 問いかけ（一言で答えられる問いで終える）
+  var C = hook() + opener() + '\n\n' + P + 'を使うようになってから、' + m1 + '。';
   if (rest.length) C += '\nそれと、' + rest.join('。\n') + '。';
-  C += '\n\n' + closer() + link();
-  out.push({ name: '問いかけ型', main: pr + C, reply: '' });
+  C += '\n\n' + question() + tail();
+  out.push(post('問いかけ型', C));
 
   // D 箇条書きメモ
   var D;
   if (pts.length >= 2) {
-    D = P + 'を使ってみて、助かったこと。\n\n' + pts.map(function(p){ return '・' + p; }).join('\n') + '\n\n' + a.topic + 'がしんどい人の参考になれば。';
+    D = hook() + P + 'を使ってみて、助かったこと。\n\n' + pts.map(function(p){ return '・' + p; }).join('\n') + '\n\n' + a.topic + 'がしんどい人の参考になれば。';
   } else {
-    D = P + 'を使ってみて、助かったことはこれに尽きる。\n\n' + m1 + '。\n\n' + a.topic + 'がしんどい人の参考になれば。';
+    D = hook() + P + 'を使ってみて、助かったことはこれに尽きる。\n\n' + m1 + '。\n\n' + a.topic + 'がしんどい人の参考になれば。';
   }
-  D += '\n' + closer() + link();
-  out.push({ name: '箇条書きメモ型', main: pr + D, reply: '' });
+  D += '\n' + closer() + tail();
+  out.push(post('箇条書きメモ型', D));
 
   // E 仲間への手紙
-  var E = peer() + '\n\n' + opener() + '\n\n' + P + 'を使ってみて、僕の場合は' + m1 + '。\nそれだけでも、だいぶちがった。';
-  E += '\n\n' + closer() + link();
-  out.push({ name: '仲間への手紙型', main: pr + E, reply: '' });
+  var E = hook() + opener() + '\n\n' + P + 'を使ってみて、僕の場合は' + m1 + '。\nそれだけでも、だいぶちがった。\n\n' + peer() + '無理しすぎないでね。' + tail();
+  out.push(post('仲間への手紙型', E));
 
   return out;
 }
 
-if (typeof globalThis !== 'undefined') globalThis.__generatePosts = generate;
+if (typeof globalThis !== 'undefined') {
+  globalThis.__postMaker = { generate:generate, guard:guard, HOOKS:HOOKS, ANGLES:ANGLES, CLOSERS:CLOSERS, POINTERS:POINTERS, LINK_INTROS:LINK_INTROS };
+}
 if (typeof document === 'undefined') return;
 
 /* ===== 画面 ===== */
 var $ = function(id){ return document.getElementById(id); };
-var els = { product:$('product'), memo:$('memo'), angle:$('angle'), url:$('url'), pr:$('pr') };
+var els = { product:$('product'), memo:$('memo'), angle:$('angle'), hookMode:$('hookMode'), url:$('url'), pr:$('pr') };
 var results = $('results');
 var copyAllBtn = $('copyAllBtn');
 var lastPosts = [];
+var lastHasUrl = false;
 
 function load(){
   try {
@@ -357,6 +447,7 @@ function load(){
     if (d.product) els.product.value = d.product;
     if (d.memo) els.memo.value = d.memo;
     if (d.angle && ANGLES[d.angle]) els.angle.value = d.angle;
+    if (d.hookMode && /^(angle|random|none)$/.test(d.hookMode)) els.hookMode.value = d.hookMode;
     if (d.url) els.url.value = d.url;
     if (typeof d.pr === 'boolean') els.pr.checked = d.pr;
   } catch(e) {}
@@ -365,7 +456,7 @@ function save(){
   try {
     localStorage.setItem(KEY, JSON.stringify({
       product: els.product.value, memo: els.memo.value, angle: els.angle.value,
-      url: els.url.value, pr: els.pr.checked
+      hookMode: els.hookMode.value, url: els.url.value, pr: els.pr.checked
     }));
   } catch(e) {
     $('savedNote').textContent = 'この環境では自動保存が使えません';
@@ -382,7 +473,7 @@ function toast(msg){
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 1600);
+  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 1800);
 }
 
 function fallbackCopy(text){
@@ -397,21 +488,20 @@ function fallbackCopy(text){
   document.body.removeChild(ta);
   return ok;
 }
-function copyText(text){
+function copyText(text, msg){
+  var done = function(ok){ toast(ok ? (msg || 'コピーしました！') : 'コピーできませんでした'); };
   if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(text).then(function(){ toast('コピーしました！'); },
-      function(){ toast(fallbackCopy(text) ? 'コピーしました！' : 'コピーできませんでした'); });
+    navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(fallbackCopy(text)); });
   } else {
-    toast(fallbackCopy(text) ? 'コピーしました！' : 'コピーできませんでした');
+    done(fallbackCopy(text));
   }
 }
 
-function makeCountEl(text){
+function autosize(ta){ ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
+function setCount(el, text){
   var n = countChars(text);
-  var c = document.createElement('div');
-  c.className = 'count' + (n > LIMIT ? ' over' : '');
-  c.textContent = n + '文字' + (n > LIMIT ? '（' + LIMIT + '字超え）' : '');
-  return c;
+  el.className = 'count' + (n > LIMIT ? ' over' : '');
+  el.textContent = n + '文字' + (n > LIMIT ? '（' + LIMIT + '字超え）' : '');
 }
 function makeBtn(label, cls, onClick){
   var b = document.createElement('button');
@@ -419,66 +509,115 @@ function makeBtn(label, cls, onClick){
   b.addEventListener('click', onClick);
   return b;
 }
+function hasNg(p){ return guard(p.main, p.reply, { hasUrl:lastHasUrl }).some(function(x){ return x.level === 'ng'; }); }
 
-function render(posts, isShort){
+function renderBadges(box, p){
+  var res = guard(p.main, p.reply, { hasUrl:lastHasUrl });
+  box.innerHTML = '';
+  if (!res.length) {
+    var ok = document.createElement('span');
+    ok.className = 'badge ok'; ok.textContent = '✓ ガードOK';
+    box.appendChild(ok);
+  }
+  res.forEach(function(r){
+    var b = document.createElement('span');
+    b.className = 'badge ' + r.level;
+    b.textContent = (r.level === 'ng' ? '⚠ ' : '') + r.text;
+    box.appendChild(b);
+  });
+}
+function renderSummary(){
+  var box = $('guardSummary');
+  if (!box) return;
+  var ng = 0, care = 0;
+  lastPosts.forEach(function(p){
+    guard(p.main, p.reply, { hasUrl:lastHasUrl }).forEach(function(r){ if (r.level === 'ng') ng++; else care++; });
+  });
+  box.className = 'summary ' + (ng ? 'ng' : care ? 'care' : 'ok');
+  box.textContent = ng ? 'ガード結果：NG ' + ng + '件・注意 ' + care + '件。赤いバッジの文を直してから使ってね'
+    : care ? 'ガード結果：NG 0件・注意 ' + care + '件。黄色いバッジを確認してね'
+    : 'ガード結果：NG 0件・注意 0件';
+}
+
+function makePart(labelText, value, onChange, copyLabel, cls){
+  var wrap = document.createElement('div');
+  if (cls) wrap.className = cls;
+  var lab = document.createElement('div');
+  lab.className = 'part-label'; lab.textContent = labelText;
+  var ta = document.createElement('textarea');
+  ta.className = 'text'; ta.value = value; ta.rows = 1;
+  ta.setAttribute('aria-label', labelText);
+  var foot = document.createElement('div');
+  foot.className = 'card-foot';
+  var cnt = document.createElement('div');
+  setCount(cnt, value);
+  foot.appendChild(cnt);
+  foot.appendChild(makeBtn(copyLabel, cls ? 'btn-sub' : 'btn-main', function(){
+    copyText(ta.value, onChange.ngNow() ? 'コピーしました（NGあり・直してから投稿してね）' : 'コピーしました！');
+  }));
+  ta.addEventListener('input', function(){ autosize(ta); setCount(cnt, ta.value); onChange(ta.value); });
+  wrap.appendChild(lab); wrap.appendChild(ta); wrap.appendChild(foot);
+  return { el:wrap, ta:ta };
+}
+
+function render(posts){
   results.innerHTML = '';
   var head = document.createElement('div');
   head.className = 'res-head';
   head.innerHTML = '<h2>生成結果</h2><span>もう一度押すと別の組み合わせ</span>';
   results.appendChild(head);
+  var note = document.createElement('p');
+  note.className = 'res-note';
+  note.textContent = 'カードの文はその場で直せます。直すとガードもやり直します。';
+  results.appendChild(note);
+  var sum = document.createElement('div');
+  sum.id = 'guardSummary';
+  results.appendChild(sum);
 
+  var areas = [];
   posts.forEach(function(p, i){
     var card = document.createElement('div');
     card.className = 'card';
 
     var top = document.createElement('div');
     top.className = 'card-top';
-    top.textContent = 'パターン' + (i + 1) + '　' + p.name;
+    top.appendChild(document.createTextNode('パターン' + (i + 1) + '　' + p.name));
+    var badges = document.createElement('div');
+    badges.className = 'badges';
+    top.appendChild(badges);
     card.appendChild(top);
 
-    var tx = document.createElement('div');
-    tx.className = 'text';
-    tx.textContent = p.main;
-    card.appendChild(tx);
+    function onEdit(){ renderBadges(badges, p); renderSummary(); }
+    var mainChange = function(v){ p.main = v; onEdit(); };
+    mainChange.ngNow = function(){ return hasNg(p); };
+    var mainPart = makePart('親投稿（URLなし）', p.main, mainChange, 'ワンタップコピー');
+    card.appendChild(mainPart.el);
+    areas.push(mainPart.ta);
 
-    var foot = document.createElement('div');
-    foot.className = 'card-foot';
-    foot.appendChild(makeCountEl(p.main));
-    foot.appendChild(makeBtn(isShort ? '本文をコピー' : 'ワンタップコピー', 'btn-main', function(){ copyText(p.main); }));
-    card.appendChild(foot);
-
-    if (isShort) {
-      if (p.reply) {
-        var r = document.createElement('div');
-        r.className = 'reply';
-        r.innerHTML = '<div class="reply-label">リプ欄用（リンク）</div>';
-        var rt = document.createElement('div');
-        rt.className = 'text';
-        rt.textContent = p.reply;
-        r.appendChild(rt);
-        var rf = document.createElement('div');
-        rf.className = 'card-foot';
-        rf.style.padding = '10px 0 0';
-        rf.appendChild(makeCountEl(p.reply));
-        rf.appendChild(makeBtn('リプ用をコピー', 'btn-sub', function(){ copyText(p.reply); }));
-        r.appendChild(rf);
-        card.appendChild(r);
-      } else {
-        var note = document.createElement('div');
-        note.className = 'empty-note';
-        note.textContent = 'リンクURLを入れると、リプ欄用の文も出ます。';
-        card.appendChild(note);
-      }
+    if (p.reply) {
+      var replyChange = function(v){ p.reply = v; onEdit(); };
+      replyChange.ngNow = function(){ return hasNg(p); };
+      var replyPart = makePart('リプ欄用（【PR】＋リンク）', p.reply, replyChange, 'リプ用をコピー', 'reply');
+      card.appendChild(replyPart.el);
+      areas.push(replyPart.ta);
+    } else {
+      var en = document.createElement('div');
+      en.className = 'empty-note';
+      en.textContent = 'リンクURLを入れると、【PR】付きのリプ欄用の文も出ます。';
+      card.appendChild(en);
     }
+    renderBadges(badges, p);
     results.appendChild(card);
   });
+  renderSummary();
   copyAllBtn.hidden = false;
+  requestAnimationFrame(function(){ areas.forEach(autosize); });
 }
 
 function allText(){
   return lastPosts.map(function(p, i){
-    var s = '===== パターン' + (i + 1) + '（' + p.name + '）=====\n' + p.main;
-    if (p.reply) s += '\n\n--- リプ欄用 ---\n' + p.reply;
+    var s = '===== パターン' + (i + 1) + '（' + p.name + '）=====\n【親投稿】\n' + p.main;
+    if (p.reply) s += '\n\n【リプ欄】\n' + p.reply;
     return s;
   }).join('\n\n');
 }
@@ -491,19 +630,26 @@ $('genBtn').addEventListener('click', function(){
   var url = els.url.value.trim();
   if (url && !/^https?:\/\//i.test(url)) toast('URLが http で始まっていません');
   save();
-  lastPosts = generate({ product: product, memo: memo, angle: els.angle.value, url: url, pr: els.pr.checked });
-  render(lastPosts, els.angle.value === 'short');
+  lastHasUrl = !!url;
+  lastPosts = generate({
+    product: product, memo: memo, angle: els.angle.value, hookMode: els.hookMode.value,
+    url: url, pr: els.pr.checked
+  });
+  render(lastPosts);
   results.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
 copyAllBtn.addEventListener('click', function(){
-  if (lastPosts.length) copyText(allText());
+  if (!lastPosts.length) return;
+  var anyNg = lastPosts.some(hasNg);
+  copyText(allText(), anyNg ? 'まとめてコピー（NGありのパターンがあります）' : 'まとめてコピーしました！');
 });
 
 $('resetBtn').addEventListener('click', function(){
   if (!window.confirm('入力内容と保存データを消します。よろしいですか？')) return;
   try { localStorage.removeItem(KEY); } catch(e) {}
-  els.product.value = ''; els.memo.value = ''; els.angle.value = 'night'; els.url.value = ''; els.pr.checked = true;
+  els.product.value = ''; els.memo.value = ''; els.angle.value = 'night'; els.hookMode.value = 'angle';
+  els.url.value = ''; els.pr.checked = true;
   results.innerHTML = ''; lastPosts = []; copyAllBtn.hidden = true;
   toast('リセットしました');
 });
